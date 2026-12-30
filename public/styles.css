@@ -383,3 +383,4 @@ h1, h2, h3, .wallet-balance, .brand-name { font-family: Manrope, Arial, sans-ser
 .service-card:nth-child(7) { background: #ffd9d4; }
 .service-card.is-disabled { opacity: .55; }
 .service-status { color: #444; }
+.side-drawer { overflow-y: auto; }

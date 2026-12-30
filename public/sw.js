@@ -1,6 +1,6 @@
-const VERSION = 'pudata-static-v3';
+const VERSION = 'pudata-static-v4';
 const STATIC_ASSETS = [
-  '/styles.css?v=3',
+  '/styles.css?v=4',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
