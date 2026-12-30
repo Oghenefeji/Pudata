@@ -363,3 +363,23 @@ h1, h2, h3, .wallet-balance, .brand-name { font-family: Manrope, Arial, sans-ser
 .market-card p.right { color: #176b3a; font-weight: 700; }
 .paper-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; user-select: none; }
 .wide { width: 100%; }
+
+/* Purple wallet bar and colourful category blocks. */
+.wallet-bar { background: linear-gradient(120deg, #6d28d9, #9333ea); box-shadow: 0 12px 30px rgba(109,40,217,.28); }
+.wallet-bar .button-light { color: #6d28d9; }
+.wallet-bar .wallet-label { color: rgba(255,255,255,.8); }
+.feature-card, .service-card { border: 0; }
+.feature-card:nth-child(1) { background: #d9f5e6; }
+.feature-card:nth-child(2) { background: #fff0b8; }
+.feature-card:nth-child(3) { background: #ffd9e8; }
+.feature-card .service-icon, .service-card .service-icon { background: white; }
+.feature-card small { color: #444; }
+.service-card:nth-child(1) { background: #ffe3c2; }
+.service-card:nth-child(2) { background: #d6e4ff; }
+.service-card:nth-child(3) { background: #ffd6e7; }
+.service-card:nth-child(4) { background: #ecd6ff; }
+.service-card:nth-child(5) { background: #d2f2e2; }
+.service-card:nth-child(6) { background: #fff0b3; }
+.service-card:nth-child(7) { background: #ffd9d4; }
+.service-card.is-disabled { opacity: .55; }
+.service-status { color: #444; }
