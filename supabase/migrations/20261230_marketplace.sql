@@ -34,7 +34,7 @@ create table if not exists public.past_papers (
   exam text not null check (exam in ('JAMB','WAEC')),
   course text not null,
   year int not null check (year between 1978 and 2100),
-  price numeric(14,2) not null default 500 check (price > 0),
+  price numeric(14,2) not null default 200 check (price > 0),
   active boolean not null default true,
   unique (exam, course, year)
 );
