@@ -71,7 +71,7 @@ function ticketsPage() {
 function adminPage() {
   if (!ctx.state.isAdmin) return shell('Not available', '', '');
   const events = (view.admin?.events || []).map((e) => { const p = Array.isArray(e.event_payouts) ? e.event_payouts[0] : e.event_payouts; const owed = (e.ticket_orders || []).reduce((s, o) => s + Number(o.amount), 0); const over = new Date(e.event_date) < new Date(); return `<article class="market-card event"><img src="${esc(e.image_url)}" alt="" /><strong>${esc(e.title)} · ${esc(e.status)}</strong><span>${esc(ctx.dateText(e.event_date))} · ${esc(e.venue)} · ${ctx.money(e.price)} × ${e.quantity}</span><span>${esc(p?.bank_name)} · ${esc(p?.account_number)} · ${esc(p?.account_name)}</span><span>Ticket money: ${ctx.money(owed)}${p?.paid_at ? ' (paid)' : ''}</span>${e.status === 'pending' ? `<div class="buy-row"><button class="button button-dark" type="button" data-market="approve" data-id="${e.id}">Approve</button><button class="button button-outline" type="button" data-market="reject" data-id="${e.id}">Reject and refund</button></div>` : over && !p?.paid_at ? `<button class="button button-outline" type="button" data-market="paid" data-id="${e.id}">Mark seller as paid</button>` : ''}</article>`; }).join('');
-  return shell('Exams and tickets admin', 'Add questions and review events', `<details class="market-card"><summary>Add mock questions</summary><form id="m-questions-form" class="market-form">${examSelect}${field('course', 'Course', 'placeholder="Mathematics"')}<div class="field"><label for="m-rows">One question per line:<br />Question | A | B | C | D | Correct letter | Topic | Explanation</label><textarea id="m-rows" name="rows" rows="8" required></textarea></div><button class="button button-dark wide" type="submit">Save questions</button></form></details><details class="market-card"><summary>Add a past question paper</summary><form id="m-paper-form" class="market-form">${examSelect}${field('course', 'Course')}${field('year', 'Year', 'type="number" min="1978" max="2100"')}<div class="field"><label for="m-content">Questions and answers</label><textarea id="m-content" name="content" rows="10" required></textarea></div><p class="field-help">Only upload material you have permission to sell.</p><button class="button button-dark wide" type="submit">Save at ₦500</button></form></details><h2>Events</h2>${events || empty('No events yet', '')}`);
+  return shell('Exams and tickets admin', 'Add questions and review events', `<details class="market-card"><summary>Add mock questions</summary><form id="m-questions-form" class="market-form">${examSelect}${field('course', 'Course', 'placeholder="Mathematics"')}<div class="field"><label for="m-rows">One question per line:<br />Question | A | B | C | D | Correct letter | Topic | Explanation</label><textarea id="m-rows" name="rows" rows="8" required></textarea></div><button class="button button-dark wide" type="submit">Save questions</button></form></details><details class="market-card"><summary>Add a past question paper</summary><form id="m-paper-form" class="market-form">${examSelect}${field('course', 'Course')}${field('year', 'Year', 'type="number" min="1978" max="2100"')}<div class="field"><label for="m-content">Questions and answers</label><textarea id="m-content" name="content" rows="10" required></textarea></div><p class="field-help">Only upload material you have permission to sell.</p><button class="button button-dark wide" type="submit">Save at ₦500</button></form></details><details class="market-card" open><summary>Import question files</summary><form id="m-import-form" class="market-form"><input name="files" type="file" accept=".json,application/json" multiple required aria-label="Question files" /><p class="field-help">Imported questions stay hidden until you publish them.</p><button class="button button-dark wide" type="submit">Import</button></form></details><h2>Events</h2>${events || empty('No events yet', '')}`);
 }
 
 export function renderMarket(route) {
@@ -131,6 +131,24 @@ export function parseQuestions(text) {
   });
 }
 
+// Safe to repeat: existing papers keep their price and visibility, duplicates are skipped.
+async function importFile({ exam, course, papers, questions }) {
+  for (const { year, content } of papers) {
+    await run(db().from('past_papers').upsert({ exam, course, year, active: false }, { onConflict: 'exam,course,year', ignoreDuplicates: true }));
+    const paper = await run(db().from('past_papers').select('id').eq('exam', exam).eq('course', course).eq('year', year).single());
+    await run(db().from('past_paper_content').upsert({ paper_id: paper.id, content }, { onConflict: 'paper_id', ignoreDuplicates: true }));
+  }
+  const existing = new Set();
+  for (let start = 0; ; start += 1000) {
+    const rows = await run(db().from('mock_questions').select('question').eq('exam', exam).eq('course', course).order('id').range(start, start + 999));
+    rows.forEach((row) => existing.add(row.question));
+    if (rows.length < 1000) break;
+  }
+  const fresh = questions.filter((q) => !existing.has(q.question)).map((q) => ({ ...q, exam, course, active: false }));
+  for (let start = 0; start < fresh.length; start += 100) await run(db().from('mock_questions').insert(fresh.slice(start, start + 100)));
+  return { papers: papers.length, questions: fresh.length };
+}
+
 export async function handleMarketSubmit(form) {
   const data = Object.fromEntries(new FormData(form));
   if (form.id === 'm-mock-form') {
@@ -142,6 +160,18 @@ export async function handleMarketSubmit(form) {
     view.exam = null; ctx.render(); window.scrollTo(0, 0); return;
   }
   if (requireLogin()) return;
+  if (form.id === 'm-import-form') {
+    await once(async () => {
+      let papers = 0; let questions = 0;
+      for (const file of form.elements.files.files) {
+        ctx.showToast(`Importing ${file.name}…`);
+        const added = await importFile(JSON.parse(await file.text()));
+        papers += added.papers; questions += added.questions;
+      }
+      form.reset(); ctx.showToast(`Done: ${papers} papers and ${questions} new questions.`);
+    });
+    return;
+  }
   if (form.id === 'm-event-form') {
     await once(async () => {
       const file = form.elements.image.files[0];
