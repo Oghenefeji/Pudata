@@ -1,4 +1,4 @@
-const VERSION = 'pudata-static-v1';
+const VERSION = 'pudata-static-v2';
 const STATIC_ASSETS = [
   '/styles.css',
   '/manifest.webmanifest',

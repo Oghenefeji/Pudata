@@ -1,3 +1,5 @@
+import { MARKET_ROUTES, initMarket, renderMarket, refreshMarket, resetMarket, handleMarketClick, handleMarketInput, handleMarketSubmit } from './market.js';
+
 const rawFlutterwaveKey = String(import.meta.env.VITE_FLW_PUBLIC_KEY || '');
 const configuredFlutterwaveKey = rawFlutterwaveKey.trim().replace(/^['"]|['"]$/g, '').trim();
 const runtimeConfig = {
@@ -156,6 +158,7 @@ async function syncSession() {
   const { data } = await supabaseClient.auth.getSession();
   state.session = data.session; state.user = data.session?.user || null;
   await Promise.all([loadUserData(), loadCatalogue(), loadTransactionPinStatus()]);
+  refreshMarket();
   render();
   if (state.route === '/admin' && state.isAdmin) await loadAdminData();
   await retryPendingGuestPurchase();
@@ -220,8 +223,8 @@ function renderDashboard() {
   const now = new Date();
   const greeting = state.user ? `Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening'}, ${escapeHtml(firstName())}!` : 'Welcome to pudata';
   const walletContent = state.user
-    ? `<div class="wallet-top"><div><span class="wallet-label">YOUR WALLET</span><strong class="wallet-balance">${money(state.wallet?.balance)}</strong></div><button class="refresh-button" type="button" data-action="refresh-wallet" aria-label="Refresh wallet">↻</button></div><div class="wallet-bottom"><span class="wallet-note">Available for active services.</span><button class="button button-light" type="button" data-action="fund-wallet">Add Funds <span>+</span></button></div>`
-    : `<div class="wallet-top"><div><span class="wallet-label">YOUR WALLET</span><strong class="wallet-balance">Log in to fund your wallet</strong></div><button class="refresh-button" type="button" data-action="login" aria-label="Log in">↗</button></div><div class="wallet-bottom"><span class="wallet-note">Guest checkout remains available.</span><button class="button button-light" type="button" data-action="login">Log in <span>↗</span></button></div>`;
+    ? `<div><span class="wallet-label">WALLET</span><strong class="wallet-balance">${money(state.wallet?.balance)}</strong></div><div class="wallet-actions"><button class="refresh-button" type="button" data-action="refresh-wallet" aria-label="Refresh wallet">↻</button><button class="button button-light" type="button" data-action="fund-wallet">Add Funds +</button></div>`
+    : `<div><span class="wallet-label">WALLET</span><strong class="wallet-balance small">Log in to fund it</strong></div><div class="wallet-actions"><button class="button button-light" type="button" data-action="login">Log in ↗</button></div>`;
   const visible = state.showAllServices ? serviceCards : serviceCards.slice(0, 4);
   const servicesHtml = visible.map((card) => {
     const available = serviceIsAvailable(card);
@@ -229,7 +232,9 @@ function renderDashboard() {
   }).join('');
   const transactions = state.user ? state.transactions.slice(0, 5) : [];
   const transactionHtml = !state.user ? '<div class="empty-state"><strong>No transactions yet</strong>Log in to see your payment history, or keep using guest checkout and save each receipt reference.</div>' : transactions.length ? `<div class="transaction-list">${transactions.map(transactionRow).join('')}</div>` : '<div class="empty-state"><strong>No transactions yet</strong>Your completed and pending payments will appear here.</div>';
-  return `<section class="dashboard-head"><div class="date-line">${now.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><h1>${greeting}</h1><p>Pay for the things that keep your day moving.</p></section><section class="wallet-card">${walletContent}</section><section class="section"><div class="section-heading"><div><h2>Services</h2><p>Choose a service to get started.</p></div><button class="text-button" type="button" data-action="toggle-services">${state.showAllServices ? 'See less ↑' : 'See more ↓'}</button></div><div class="service-grid">${servicesHtml}</div></section><section class="section"><div class="section-heading"><div><h2>History</h2><p>${state.user ? 'Your latest payment activity.' : 'Your payment trail lives here after login.'}</p></div><button class="text-button" type="button" data-action="history">View all</button></div>${transactionHtml}</section>`;
+  const features = [['/mock', 'cap', 'mint', 'Start mock exam', 'JAMB and WAEC · ₦1,000'], ['/past-questions', 'card', 'yellow', 'Past questions', 'By course and year · ₦500'], ['/tickets', 'recharge', 'pink', 'Tickets', 'Buy or sell show tickets']];
+  const featureHtml = features.map(([route, icon, tint, title, text]) => `<button class="feature-card" type="button" data-route="${route}"><span class="service-icon icon-${tint}">${iconSvg(icon)}</span><span><strong>${title}</strong><small>${text}</small></span><b aria-hidden="true">→</b></button>`).join('');
+  return `<section class="dashboard-head"><div class="date-line">${now.toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>${greeting}</h1></section><section class="wallet-bar">${walletContent}</section><section class="section"><div class="section-heading"><h2>Exams and events</h2></div><div class="feature-grid">${featureHtml}</div></section><section class="section"><div class="section-heading"><h2>Services</h2><button class="text-button" type="button" data-action="toggle-services">${state.showAllServices ? 'See less ↑' : 'See more ↓'}</button></div><div class="service-grid">${servicesHtml}</div></section><section class="section"><div class="section-heading"><h2>History</h2><button class="text-button" type="button" data-action="history">View all</button></div>${transactionHtml}</section>`;
 }
 function transactionRow(transaction) { const product = state.products.find((item) => String(item.id) === String(transaction.product_id)); const parameters = transaction.request_payload?.parameters || {}; const network = product ? productNetwork(product, product.product_type) : ''; const number = transaction.customer_phone || transaction.customer_identifier || parameters.phone_number || parameters.smart_card_number || parameters.meter_number || ''; const plan = product && transaction.service_type === 'data' ? product.name : ''; return `<div class="transaction-row"><div><strong>${escapeHtml(serviceDisplayName(transaction.service_type))}</strong><span>${escapeHtml([network, number, plan, transaction.client_reference].filter(Boolean).join(' · '))} · ${dateText(transaction.created_at)}</span></div><div><span class="status-pill">${escapeHtml(transaction.status)}</span><strong>${money(transaction.amount)}</strong></div></div>`; }
 function renderLegal(kind) {
@@ -244,7 +249,7 @@ function renderProfile() {
 function updateChrome() {
   $('[data-avatar]').innerHTML = avatarMarkup();
   const drawer = $('#drawer-links');
-  drawer.innerHTML = `<button type="button" data-action="profile"><span>◎</span> Profile</button><button type="button" data-action="help"><span>?</span> Help centre</button>${installAppMarkup()}<a class="drawer-support-link" href="${escapeHtml(runtimeConfig.supportWhatsappUrl)}" target="_blank" rel="noreferrer"><span>↗</span> Chat on WhatsApp</a><button type="button" data-route="/terms"><span>§</span> Terms of Service</button><button type="button" data-route="/privacy"><span>⌁</span> Privacy Policy</button>${state.isAdmin ? '<button type="button" data-route="/admin"><span>⌂</span> Admin</button>' : ''}${state.user ? '<button type="button" data-action="logout"><span>↪</span> Log out</button>' : ''}`;
+  drawer.innerHTML = `<button type="button" data-action="profile"><span>◎</span> Profile</button><button type="button" data-action="help"><span>?</span> Help centre</button>${installAppMarkup()}<a class="drawer-support-link" href="${escapeHtml(runtimeConfig.supportWhatsappUrl)}" target="_blank" rel="noreferrer"><span>↗</span> Chat on WhatsApp</a><button type="button" data-route="/terms"><span>§</span> Terms of Service</button><button type="button" data-route="/privacy"><span>⌁</span> Privacy Policy</button>${state.isAdmin ? '<button type="button" data-route="/admin"><span>⌂</span> Admin</button><button type="button" data-route="/market-admin"><span>✎</span> Exams and tickets admin</button>' : ''}${state.user ? '<button type="button" data-action="logout"><span>↪</span> Log out</button>' : ''}`;
   $$('.bottom-nav-item').forEach((item) => item.classList.toggle('active', item.dataset.route === state.route || (state.route === '/admin' && item.dataset.action === 'more')));
 }
 function render() {
@@ -257,6 +262,7 @@ function render() {
   else if (state.route === '/profile') content.innerHTML = renderProfile();
   else if (state.route === '/airtime') content.innerHTML = renderAirtimePage();
   else if (state.route === '/data') content.innerHTML = renderDataPage();
+  else if (MARKET_ROUTES.includes(state.route)) content.innerHTML = renderMarket(state.route);
   else if (state.route === '/admin') content.innerHTML = state.isAdmin ? renderAdmin() : renderDashboard();
   else content.innerHTML = renderDashboard();
   updateChrome();
@@ -637,7 +643,7 @@ async function handleAdminAction(target) {
   } catch (error) { showToast(error.message || 'The admin action failed.'); }
 }
 
-function navigate(path) { closeDrawer(); closeModal(); window.history.pushState({}, '', path); state.route = path; render(); if (path === '/admin') loadAdminData(); if (path === '/airtime' || path === '/data') loadCatalogue().then(() => { if (state.route === path) render(); }); }
+function navigate(path) { closeDrawer(); closeModal(); refreshMarket(); window.history.pushState({}, '', path); state.route = path; render(); if (path === '/admin') loadAdminData(); if (path === '/airtime' || path === '/data') loadCatalogue().then(() => { if (state.route === path) render(); }); }
 function pinErrorCode(error) {
   const message = String(error?.message || error || '');
   const body = error?.contextPayload || {};
@@ -752,7 +758,7 @@ async function handleSubmit(form) {
 function handleAction(action, target) {
   if (action === 'profile') { if (state.user) navigate('/profile'); else showAuth(); }
   if (action === 'login') showAuth('login'); if (action === 'signup') showAuth('signup');
-  if (action === 'logout') { supabaseClient?.auth.signOut(); state.user = null; state.profile = null; state.wallet = null; state.transactions = []; state.isAdmin = false; closeModal(); navigate('/'); showToast('You are signed out.'); }
+  if (action === 'logout') { supabaseClient?.auth.signOut(); state.user = null; state.profile = null; state.wallet = null; state.transactions = []; state.isAdmin = false; resetMarket(); closeModal(); navigate('/'); showToast('You are signed out.'); }
   if (action === 'fund-wallet') showFundWallet(); if (action === 'history') showHistory(); if (action === 'help') showHelp(); if (action === 'more') openDrawer(); if (action === 'close-menu') closeDrawer(); if (action === 'close-modal') closeModal();
   if (action === 'toggle-services') { state.showAllServices = !state.showAllServices; render(); }
   if (action === 'service') { if (['airtime', 'data'].includes(target.dataset.service)) navigate(`/${target.dataset.service}`); else showPurchase(target.dataset.service); }
@@ -781,7 +787,8 @@ function handleAction(action, target) {
   if (action === 'retry-guest') { const pending = JSON.parse(localStorage.getItem('pudata_pending_guest_purchase') || 'null'); if (pending) { closeModal(); launchFlutterwave({ amount: pending.amount, txRef: pending.tx_ref, email: pending.email, onSuccess: async (response) => { if (['successful', 'completed'].includes(response?.status)) { try { await completeGuestPurchase(pending); } catch { showToast(`Fulfilment needs a retry with ${pending.tx_ref}.`); } } } }); } }
 }
 
-document.addEventListener('click', (event) => { const copyTarget = event.target.closest('[data-copy-token]'); if (copyTarget) { const copyPromise = navigator.clipboard ? navigator.clipboard.writeText(copyTarget.dataset.copyToken) : Promise.reject(new Error('Clipboard unavailable')); copyPromise.then(() => showToast('Token copied.')).catch(() => showToast('Copy failed.')); return; } const routeTarget = event.target.closest('[data-route]'); if (routeTarget) { event.preventDefault(); navigate(routeTarget.dataset.route); return; } const adminTarget = event.target.closest('[data-admin-action]'); if (adminTarget) { event.preventDefault(); handleAdminAction(adminTarget); return; } const actionTarget = event.target.closest('[data-action]'); if (actionTarget) handleAction(actionTarget.dataset.action, actionTarget); });
+document.addEventListener('click', (event) => { const copyTarget = event.target.closest('[data-copy-token]'); if (copyTarget) { const copyPromise = navigator.clipboard ? navigator.clipboard.writeText(copyTarget.dataset.copyToken) : Promise.reject(new Error('Clipboard unavailable')); copyPromise.then(() => showToast('Token copied.')).catch(() => showToast('Copy failed.')); return; } const routeTarget = event.target.closest('[data-route]'); if (routeTarget) { event.preventDefault(); navigate(routeTarget.dataset.route); return; } const marketTarget = event.target.closest('[data-market]'); if (marketTarget) { event.preventDefault(); handleMarketClick(marketTarget); return; } const adminTarget = event.target.closest('[data-admin-action]'); if (adminTarget) { event.preventDefault(); handleAdminAction(adminTarget); return; } const actionTarget = event.target.closest('[data-action]'); if (actionTarget) handleAction(actionTarget.dataset.action, actionTarget); });
+document.addEventListener('submit', (event) => { if (!event.target.id.startsWith('m-')) return; event.preventDefault(); event.stopImmediatePropagation(); handleMarketSubmit(event.target).catch((error) => showToast(error.message || 'Something went wrong.')); });
 document.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target;
@@ -833,6 +840,8 @@ document.addEventListener('input', (event) => {
   if (event.target.id === 'admin-product-search') { state.admin.productSearch = event.target.value; state.admin.productPage = 1; render(); const input = $('#admin-product-search'); if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }
 });
 window.addEventListener('popstate', () => { state.route = window.location.pathname; render(); if (state.route === '/admin') loadAdminData(); if (state.route === '/airtime' || state.route === '/data') loadCatalogue().then(render); });
+initMarket({ state, client: supabaseClient, escapeHtml, money, dateText, showToast, showAuth, showInsufficientFunds, loadUserData, render });
+document.addEventListener('input', (event) => handleMarketInput(event.target));
 setupInstallPrompt();
 registerPwa();
 syncSession();

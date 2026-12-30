@@ -316,3 +316,50 @@ h1, h2, h3, .wallet-balance, .brand-name { font-family: Manrope, Arial, sans-ser
 .payment-processing p { max-width: 260px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 @keyframes payment-bubble-float { 0%, 100% { transform: translateY(12px) scale(.92); opacity: .72; } 50% { transform: translateY(-12px) scale(1.04); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .processing-bubble { animation: none; } }
+
+/* Compact wallet, bigger category blocks and new marketplace pages. */
+.dashboard-head { padding: 8px 0 14px; }
+.dashboard-head h1 { font-size: clamp(26px, 6vw, 40px); }
+.wallet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 18px; background: var(--ink); color: white; }
+.wallet-bar .wallet-balance { font-size: 22px; margin-top: 2px; }
+.wallet-bar .wallet-balance.small { font-size: 15px; }
+.wallet-actions { display: flex; align-items: center; gap: 8px; }
+.wallet-actions .button { min-height: 36px; padding: 8px 14px; }
+.section { padding-top: 26px; }
+.section-heading { margin-bottom: 12px; align-items: center; }
+.section-heading h2 { font-size: 22px; }
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.feature-card { display: flex; align-items: center; gap: 16px; min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 24px; background: white; color: var(--ink); text-align: left; box-shadow: var(--shadow); }
+.feature-card > span:nth-child(2) { flex: 1; }
+.feature-card strong { display: block; font: 800 19px Manrope, sans-serif; letter-spacing: -.03em; }
+.feature-card small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.feature-card .service-icon { width: 60px; height: 60px; flex: 0 0 auto; }
+.feature-card .service-icon svg { width: 31px; height: 31px; }
+.service-card { min-height: 168px; align-items: center; justify-content: center; gap: 14px; text-align: center; border-radius: 24px; }
+.service-card .service-icon { width: 66px; height: 66px; }
+.service-card .service-icon svg { width: 33px; height: 33px; }
+.service-title { display: block; font-size: 17px; }
+.service-status { font-size: 12px; }
+@media (max-width: 800px) { .feature-grid { grid-template-columns: 1fr; } }
+.market-page { max-width: 720px; margin: 0 auto; padding: 12px 0 40px; display: grid; gap: 14px; }
+.market-page > *, .market-form > * { min-width: 0; }
+.market-top { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.market-top h1 { font-size: 30px; }
+.market-card { display: grid; gap: 8px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: white; }
+.market-card[hidden] { display: none; }
+.market-card.row { grid-template-columns: 1fr auto; align-items: center; }
+.market-card span, .market-card p { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.market-card summary { font-weight: 800; cursor: pointer; }
+.market-card.event img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 14px; background: var(--soft); }
+.buy-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.buy-row b { margin-right: auto; font-size: 18px; }
+.buy-row select { min-height: 42px; border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; }
+.market-form { display: grid; gap: 14px; margin-top: 10px; }
+.option { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 13px; font-size: 14px; }
+.option:has(input:checked) { border-color: var(--ink); background: var(--soft); }
+.score-card { display: grid; justify-items: center; padding: 26px; border-radius: 24px; background: var(--ink); color: white; }
+.score-card strong { font: 800 52px Manrope, sans-serif; }
+.market-card p.wrong { color: #9d2020; }
+.market-card p.right { color: #176b3a; font-weight: 700; }
+.paper-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.7; user-select: none; }
+.wide { width: 100%; }
