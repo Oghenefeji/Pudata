@@ -51,8 +51,8 @@ function mockPage() {
     const e = view.exam;
     return shell(esc(e.course), `${esc(e.exam)} mock · ${e.questions.length} questions`, `<form id="m-mock-form" class="market-form">${e.questions.map((q, i) => `<fieldset class="market-card"><legend>Question ${i + 1}</legend><p>${esc(q.question)}</p>${q.options.map((o, j) => `<label class="option"><input type="radio" name="q${i}" value="${j}" ${e.chosen[i] === j ? 'checked' : ''} /> <span>${letters[j]}. ${esc(o)}</span></label>`).join('')}</fieldset>`).join('')}<button class="button button-dark wide" type="submit">Submit and see my score</button></form>`);
   }
-  const cards = view.courses.map((c) => { const ready = Number(c.questions) >= 20; return `<article class="market-card row"><div><strong>${esc(c.course)}</strong><span>${esc(c.exam)} · ${Math.min(c.questions, 40)} questions</span></div><button class="button button-dark" type="button" data-market="start-mock" data-exam="${esc(c.exam)}" data-course="${esc(c.course)}" ${ready ? '' : 'disabled'}>${ready ? '₦1,000' : 'Soon'}</button></article>`; }).join('');
-  return shell('Start mock exam', 'Pay ₦1,000, answer, then see your score and corrections', cards || empty('No mock exams yet', 'Subjects appear here once questions are added.'));
+  const cards = view.courses.map((c) => { const ready = Number(c.questions) >= 20; return `<article class="market-card row"><div><strong>${esc(c.course)}</strong><span>${esc(c.exam)} · ${Math.min(c.questions, 40)} questions</span></div><button class="button button-dark" type="button" data-market="start-mock" data-exam="${esc(c.exam)}" data-course="${esc(c.course)}" ${ready ? '' : 'disabled'}>${ready ? '₦300' : 'Soon'}</button></article>`; }).join('');
+  return shell('Start mock exam', 'Pay ₦300, answer, then see your score and corrections', cards || empty('No mock exams yet', 'Subjects appear here once questions are added.'));
 }
 
 function papersPage() {
@@ -95,8 +95,8 @@ export function handleMarketClick(target) {
   if (requireLogin()) return;
   if (action === 'start-mock') {
     const { exam, course } = target.dataset;
-    if (!window.confirm(`Pay ₦1,000 from your wallet for the ${exam} ${course} mock? An unfinished mock reopens free.`)) return;
-    once(async () => { const paper = await run(db().rpc('start_mock', { p_exam: exam, p_course: course })); view.exam = { ...paper, chosen: savedAnswers(paper.id) }; await afterPayment(); ctx.render(); window.scrollTo(0, 0); }, 1000);
+    if (!window.confirm(`Pay ₦300 from your wallet for the ${exam} ${course} mock? An unfinished mock reopens free.`)) return;
+    once(async () => { const paper = await run(db().rpc('start_mock', { p_exam: exam, p_course: course })); view.exam = { ...paper, chosen: savedAnswers(paper.id) }; await afterPayment(); ctx.render(); window.scrollTo(0, 0); }, 300);
   }
   if (action === 'open-paper') {
     const p = view.papers.find((x) => x.id === id); if (!p) return;

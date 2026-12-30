@@ -143,7 +143,7 @@ begin
     select question, options, answer, explanation, topic from mock_questions
     where exam = p_exam and course = p_course and active order by random() limit 40) x;
   if coalesce(jsonb_array_length(q), 0) < 20 then raise exception 'This mock exam is not ready yet'; end if;
-  perform debit_wallet(uid, 1000, 'Mock exam ' || p_exam || ' ' || p_course, 'mock:' || gen_random_uuid(), null);
+  perform debit_wallet(uid, 300, 'Mock exam ' || p_exam || ' ' || p_course, 'mock:' || gen_random_uuid(), null);
   insert into mock_attempts(user_id, exam, course, questions, total)
     values (uid, p_exam, p_course, q, jsonb_array_length(q)) returning * into a;
   return mock_paper(a);
